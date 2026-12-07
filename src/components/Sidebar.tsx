@@ -30,12 +30,12 @@ interface SidebarProps {
 
 const CATEGORIES_LIST = [
   { name: "All", label: "All Floral Arrangements", count: 19 },
-  { name: "Romantic & Roses", label: "Romantic & Roses", count: 4 },
+  { name: "Romantic & Roses", label: "Romantic & Roses", count: 2 },
   { name: "Celebrations & Gifts", label: "Celebrations & Gifts", count: 5 },
-  { name: "Handcrafted & Bespoke", label: "Handcrafted & Bespoke", count: 3 },
+  { name: "Handcrafted & Bespoke", label: "Handcrafted & Bespoke", count: 2 },
   { name: "Weddings & Bridal", label: "Weddings & Bridal", count: 2 },
-  { name: "Everlasting & Crafts", label: "Everlasting & Crafts", count: 2 },
-  { name: "DIY & Workshops", label: "DIY & Workshops", count: 2 },
+  { name: "Everlasting & Crafts", label: "Everlasting & Crafts", count: 4 },
+  { name: "DIY & Workshops", label: "DIY & Workshops", count: 3 },
   { name: "Luxury & Editorial", label: "Luxury & Editorial", count: 1 },
 ];
 
@@ -78,10 +78,19 @@ export function Sidebar({
                 key={cat.name}
                 type="button"
                 onClick={() => {
-                  if (activePage !== "bouquets") {
+                  const wasOnOtherPage = activePage !== "bouquets";
+                  if (wasOnOtherPage) {
                     onNavigate("bouquets");
                   }
                   onSelectCategory(cat.name);
+                  const scrollToCollection = () => {
+                    document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  };
+                  if (wasOnOtherPage) {
+                    setTimeout(scrollToCollection, 80);
+                  } else {
+                    scrollToCollection();
+                  }
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded transition-all text-left ${
                   isActive

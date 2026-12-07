@@ -20,7 +20,7 @@ const CATEGORIES: CategoryItem[] = [
     id: "roses",
     name: "Romantic & Roses",
     tagline: "Velvety Red Naomi & Damask Petals",
-    count: 4,
+    count: 2,
     image: "./assets/images/bouquet_romantic_roses_1790272159677.jpg",
     categoryFilter: "Romantic & Roses"
   },
@@ -36,7 +36,7 @@ const CATEGORIES: CategoryItem[] = [
     id: "bespoke",
     name: "Handcrafted & Bespoke",
     tagline: "Custom Curations & Wild Garden Stems",
-    count: 3,
+    count: 2,
     image: "./assets/images/bouquet_seasonal_wildflowers_1790272175129.jpg",
     categoryFilter: "Handcrafted & Bespoke"
   },
@@ -52,7 +52,7 @@ const CATEGORIES: CategoryItem[] = [
     id: "everlasting",
     name: "Everlasting & Crafts",
     tagline: "Archival Crepe Paper & Botanical Silk",
-    count: 2,
+    count: 4,
     image: "./assets/images/bouquet_paper_1791794757056.jpg",
     categoryFilter: "Everlasting & Crafts"
   },
@@ -60,7 +60,7 @@ const CATEGORIES: CategoryItem[] = [
     id: "luxury",
     name: "Luxury & Editorial",
     tagline: "Velvet Wraps & Rare Imported Blooms",
-    count: 3,
+    count: 1,
     image: "./assets/images/hero_floral_bouquet_1790272143558.jpg",
     categoryFilter: "Luxury & Editorial"
   }

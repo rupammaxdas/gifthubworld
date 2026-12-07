@@ -288,7 +288,7 @@ const DEFAULT_PRODUCTS: ProductType[] = [
     id: 18,
     itemNumber: "18",
     name: "Surprise Gift Bouquets",
-    category: "Celebrations & Gifts",
+    category: "Luxury & Editorial",
     price: "1,599",
     image: "./assets/images/bouquet_surprise_gift_1791795336071.jpg",
     description: "Curated mystery seasonal bouquet handcrafted fresh on delivery morning with surprise bespoke elements, midnight navy wrapping and gold wax seal.",
