@@ -65,7 +65,7 @@ function MainApp() {
     <div className="min-h-screen bg-[#e5e9f0] py-0 sm:py-4 px-0 sm:px-2 font-sans text-slate-800">
       
       {/* Centered 16:9 Full HD Portal Container (1920px) */}
-      <div className="w-full max-w-[1920px] mx-auto bg-white border-x border-b border-slate-300 shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-[1920px] mx-auto bg-white border-x border-b border-slate-300 shadow-2xl overflow-x-clip flex flex-col">
         
         {/* Gradient Header & Navigation Bar */}
         <Navbar 
@@ -83,8 +83,8 @@ function MainApp() {
         <main className="p-3 sm:p-5 bg-slate-50/70 border-b border-slate-200">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             
-            {/* Left Column: Classic Sidebar Menus (3 cols) */}
-            <div className="lg:col-span-3">
+            {/* Left Column: Classic Sidebar Menus (3 cols on desktop, below main content on mobile) */}
+            <div className="order-2 lg:order-1 lg:col-span-3">
               <Sidebar
                 selectedCategory={selectedCategory}
                 onSelectCategory={setSelectedCategory}
@@ -96,23 +96,23 @@ function MainApp() {
               />
             </div>
 
-            {/* Right Column: Main Content Area (9 cols) */}
-            <div className="lg:col-span-9 space-y-5 min-w-0">
+            {/* Right Column: Main Content Area (9 cols on desktop, first on mobile) */}
+            <div className="order-1 lg:order-2 lg:col-span-9 flex flex-col gap-5 min-w-0 [&>section]:mb-0 [&>section]:scroll-mt-16">
               {activePage === "cakes" ? (
                 <CakesPage onBackToHome={() => setActivePage("bouquets")} externalSearchQuery={searchQuery} />
               ) : (
                 <>
-                  {/* Box 1: Hero Featured Collection */}
+                  {/* Box 1: Limited-Time Privileges & Coupons (Top Side) */}
+                  <OffersSection />
+
+                  {/* Box 2: Hero Featured Collection */}
                   <Hero onNavigate={setActivePage} />
 
-                  {/* Box 2: Category Department Cards */}
+                  {/* Box 3: Category Department Cards */}
                   <CategorySection 
                     selectedCategory={selectedCategory}
                     onSelectCategory={setSelectedCategory}
                   />
-
-                  {/* Box 3: Limited-Time Privileges & Coupons */}
-                  <OffersSection />
 
                   {/* Box 4: Curated Product Catalog Grid */}
                   <ProductGrid 

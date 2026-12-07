@@ -49,86 +49,77 @@ export function Navbar({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [activeTabId, setActiveTabId] = useState<string>("home");
 
   const { user, signOutUser } = useAuth();
   const { wishlist } = useWishlist();
   const { cartCount, setIsCartOpen, subtotal } = useCart();
 
-  const handleNavClick = (e: React.MouseEvent, item: { label: string; href: string; page?: "bouquets" | "cakes" }) => {
-    if (item.label === "Contact Us" || item.href === "#contact") {
-      e.preventDefault();
+  const scrollToSection = (targetId: string, attempt = 0) => {
+    const el = document.getElementById(targetId);
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 60;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    } else if (attempt < 10) {
+      setTimeout(() => scrollToSection(targetId, attempt + 1), 40);
+    }
+  };
+
+  const navTabs = [
+    { id: "home", label: "Home", href: "#home", targetId: null as string | null, page: "bouquets" as const, icon: "🏠" },
+    { id: "offers", label: "Special Offers", href: "#offers", targetId: "offers", page: "bouquets" as const, icon: "⭐" },
+    { id: "cakes", label: "Gourmet Cakes", href: "#cakes", targetId: null as string | null, page: "cakes" as const, icon: "🎂" },
+    { id: "builder", label: "Atelier Builder", href: "#bespoke", targetId: "bespoke", page: "bouquets" as const, icon: "✨" },
+    { id: "catalog", label: "Bouquet Catalog", href: "#collection", targetId: "collection", page: "bouquets" as const, icon: "💐" },
+    { id: "story", label: "Founder's Story", href: "#ourstory", targetId: "ourstory", page: "bouquets" as const, icon: "📖" },
+    { id: "contact", label: "Contact Us", href: "#contact", targetId: null as string | null, icon: "📞" },
+  ];
+
+  const handleNavClick = (
+    e: React.MouseEvent,
+    item: (typeof navTabs)[number]
+  ) => {
+    e.preventDefault();
+    setIsMobileMenuOpen(false);
+
+    if (item.id === "contact") {
       if (onOpenContact) {
         onOpenContact();
-        setIsMobileMenuOpen(false);
-        return;
-      }
-    }
-
-    if (item.page) {
-      e.preventDefault();
-      if (onNavigate) {
-        onNavigate(item.page);
-        setIsMobileMenuOpen(false);
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }
       return;
     }
 
-    if (activePage === "cakes" && onNavigate) {
+    setActiveTabId(item.id);
+
+    if (item.id === "cakes") {
+      onNavigate?.("cakes");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const wasOnCakes = activePage !== "bouquets";
+    if (wasOnCakes && onNavigate) {
       onNavigate("bouquets");
     }
-    setIsMobileMenuOpen(false);
-  };
 
-  const navTabs = [
-    { label: "Home", href: "#home", page: "bouquets" as const, icon: "🏠" },
-    { label: "Bouquet Catalog", href: "#collection", page: "bouquets" as const, icon: "💐" },
-    { label: "Gourmet Cakes", href: "#cakes", page: "cakes" as const, icon: "🎂" },
-    { label: "Atelier Builder", href: "#bespoke", icon: "✨" },
-    { label: "Special Offers", href: "#offers", icon: "⭐" },
-    { label: "Founder's Story", href: "#ourstory", icon: "📖" },
-    { label: "Contact Us", href: "#contact", icon: "📞" },
-  ];
+    if (item.id === "home") {
+      onSelectCategory?.("All");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (item.targetId) {
+      if (wasOnCakes) {
+        setTimeout(() => scrollToSection(item.targetId!), 50);
+      } else {
+        scrollToSection(item.targetId);
+      }
+    }
+  };
 
   return (
     <>
-      {/* 1. Top Utility Bar (White/Grey Strip) */}
-      <div className="bg-slate-100 border-b border-slate-300 text-slate-600 text-[11px] px-4 py-1.5 font-sans">
-        <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="font-semibold text-blue-900 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Official Boutique & Patisserie Portal</span>
-            </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline">
-              Curated under the creative direction of <strong>Rupam Max Das</strong> • Est. 2026
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="hidden items-center gap-1 text-slate-500" aria-hidden="true">
-              <Mail size={12} className="hidden text-blue-600" aria-hidden="true" />
-              <span className="hidden font-mono" aria-hidden="true">rupammaxdas@gmail.com</span>
-            </span>
-            <span className="hidden text-slate-300" aria-hidden="true">|</span>
-            {user ? (
-              <span className="text-slate-700 font-semibold truncate max-w-[140px]">
-                Hello, {user.displayName || "Member"}
-              </span>
-            ) : (
-              <button 
-                onClick={onOpenAuth}
-                className="text-blue-700 hover:text-blue-900 font-bold hover:underline"
-              >
-                Sign In / Register
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Gradient Header (Deep Royal Navy Blue) */}
+      {/* Gradient Header (Deep Royal Navy Blue) */}
       <header className="bg-gradient-to-r from-slate-950 via-blue-900 to-indigo-950 text-white border-b-2 border-blue-600 shadow-md">
         <div className="w-full max-w-[1920px] mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
           
@@ -322,21 +313,25 @@ export function Navbar({
           {/* Desktop & Tablet Navigation Tabs - Strictly Equal Width & Height (Same Size) */}
           <div className="hidden md:grid grid-cols-7 w-full divide-x divide-blue-900/80 border-x border-blue-900/80 items-stretch">
             {navTabs.map((tab) => {
-              const isPageActive = tab.page ? activePage === tab.page : false;
+              const isPageActive =
+                activePage === "cakes"
+                  ? tab.id === "cakes"
+                  : (activeTabId === "cakes" ? tab.id === "home" : tab.id === activeTabId);
 
               return (
                 <a
                   key={tab.label}
                   href={tab.href}
                   onClick={(e) => handleNavClick(e, tab)}
-                  className={`w-full h-12 py-0 px-1.5 lg:px-2 text-[11px] lg:text-[13px] font-bold tracking-wide transition-all flex items-center justify-center text-center gap-1.5 lg:gap-2 truncate select-none ${
+                  aria-current={isPageActive ? "page" : undefined}
+                  className={`w-full min-h-12 py-1.5 px-1.5 lg:px-2 text-[11px] lg:text-[13px] font-bold tracking-normal lg:tracking-wide leading-tight transition-all flex items-center justify-center text-center gap-1 lg:gap-1.5 select-none cursor-pointer ${
                     isPageActive
-                      ? "bg-gradient-to-b from-sky-400 via-blue-600 to-blue-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]"
-                      : "text-blue-100 hover:text-white hover:bg-blue-600/60"
+                      ? "bg-gradient-to-b from-sky-400 via-blue-600 to-blue-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] border-b-2 border-amber-300"
+                      : "text-blue-100 hover:text-white hover:bg-blue-600/60 border-b-2 border-transparent"
                   }`}
                 >
-                  <span className="text-sm shrink-0">{tab.icon}</span>
-                  <span className="truncate">{tab.label}</span>
+                  <span className="text-xs lg:text-sm shrink-0">{tab.icon}</span>
+                  <span className="whitespace-normal">{tab.label}</span>
                 </a>
               );
             })}

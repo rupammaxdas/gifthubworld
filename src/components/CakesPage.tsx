@@ -4,7 +4,6 @@
  */
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { 
   Sparkles, 
   ShoppingBag, 
@@ -16,16 +15,12 @@ import {
   ArrowLeft,
   Search,
   X,
-  Flame,
-  Star,
   CheckCircle2,
   ChevronDown,
-  Filter,
   Cake
 } from "lucide-react";
 import { useCart } from "../lib/CartContext";
 import { useWishlist } from "../lib/WishlistContext";
-import { useTheme } from "../lib/ThemeContext";
 
 export interface IndianBakeryCake {
   number: number;
@@ -455,9 +450,8 @@ interface CakesPageProps {
 export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { currentTheme } = useTheme();
 
-  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [activeCategory, setActiveCategory] = useState<string>("All (30 Flavours)");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [quickAddedId, setQuickAddedId] = useState<string | null>(null);
 
@@ -651,9 +645,9 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
               
               {/* Flavor Dropdown / Selector */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
                   <span>1. Choose Flavour (30 Available)</span>
-                  <span className="text-sky-700 font-mono text-[11px] font-semibold">
+                  <span className="text-blue-700 font-mono text-[11px] font-semibold">
                     {INDIAN_BAKERY_FLAVOURS.find(c => c.name === customFlavor)?.tag}
                   </span>
                 </label>
@@ -662,7 +656,7 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                   <select
                     value={customFlavor}
                     onChange={(e) => setCustomFlavor(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-white text-xs sm:text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs appearance-none pr-10"
+                    className="w-full px-3.5 py-2.5 rounded border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-600 shadow-xs appearance-none pr-10 cursor-pointer"
                   >
                     <optgroup label="⭐ Indian Mithai Fusion Flavours">
                       {INDIAN_BAKERY_FLAVOURS.filter(c => c.category === "Indian Mithai Fusion").map(c => (
@@ -690,13 +684,13 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                       ))}
                     </optgroup>
                   </select>
-                  <ChevronDown size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none" />
+                  <ChevronDown size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>
               </div>
 
               {/* Quick Popular Flavour Chips */}
               <div>
-                <span className="text-[11px] text-stone-500 font-semibold block mb-2">Popular Quick Picks:</span>
+                <span className="text-[11px] text-slate-500 font-semibold block mb-2">Popular Quick Picks:</span>
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     "Rasmalai Cake", 
@@ -711,10 +705,10 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                       key={pop}
                       type="button"
                       onClick={() => setCustomFlavor(pop)}
-                      className={`text-xs px-2.5 py-1 rounded-lg border transition-all ${
+                      className={`px-2.5 py-1 text-xs rounded font-medium transition-all ${
                         customFlavor === pop
-                          ? "bg-sky-700 text-white border-sky-700 font-bold"
-                          : "bg-stone-50 hover:bg-sky-50 text-stone-700 border-stone-200"
+                          ? "bg-blue-700 text-white font-bold shadow-xs"
+                          : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-100"
                       }`}
                     >
                       {pop}
@@ -725,7 +719,7 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
 
               {/* Weight & Size Selection */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   2. Select Weight & Servings
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -742,15 +736,15 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                         key={sz.label}
                         type="button"
                         onClick={() => setWeightOption(sz)}
-                        className={`p-3 rounded-xl border text-left transition-all ${
+                        className={`p-3 rounded border text-left transition-all ${
                           weightOption.size === sz.size
-                            ? "border-sky-600 bg-sky-50/70 ring-1 ring-sky-500 shadow-xs"
-                            : "border-stone-200 hover:border-sky-300 bg-white"
+                            ? "border-blue-600 bg-blue-50/70 ring-1 ring-blue-500 shadow-xs"
+                            : "border-slate-300 hover:border-blue-400 bg-white"
                         }`}
                       >
-                        <span className="block font-semibold text-xs text-stone-900">{sz.size}</span>
-                        <span className="text-[10px] text-stone-500 block">{sz.label.split("(")[1].replace(")", "")}</span>
-                        <span className="text-xs font-mono font-bold text-sky-800 mt-1 block">₹{price.toLocaleString()}</span>
+                        <span className="block font-bold text-xs text-slate-900">{sz.size}</span>
+                        <span className="text-[10px] text-slate-500 block">{sz.label.split("(")[1].replace(")", "")}</span>
+                        <span className="text-xs font-mono font-bold text-blue-800 mt-1 block">₹{price.toLocaleString()}</span>
                       </button>
                     );
                   })}
@@ -759,17 +753,17 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
 
               {/* Dietary Option */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   3. Dietary Preference
                 </label>
                 <div className="flex gap-3">
                   <button
                     type="button"
                     onClick={() => setIsEggless(true)}
-                    className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-2 ${
+                    className={`flex-1 px-4 py-2 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-2 ${
                       isEggless
                         ? "border-emerald-600 bg-emerald-50 text-emerald-800 shadow-xs"
-                        : "border-stone-200 text-stone-600 hover:bg-stone-50"
+                        : "border-slate-300 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" />
@@ -778,10 +772,10 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                   <button
                     type="button"
                     onClick={() => setIsEggless(false)}
-                    className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-center gap-2 ${
+                    className={`flex-1 px-4 py-2 rounded text-xs font-semibold border transition-all flex items-center justify-center gap-2 ${
                       !isEggless
-                        ? "border-sky-600 bg-sky-50 text-sky-900 shadow-xs"
-                        : "border-stone-200 text-stone-600 hover:bg-stone-50"
+                        ? "border-blue-600 bg-blue-50 text-blue-900 shadow-xs"
+                        : "border-slate-300 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
                     <span>Regular Bakery Recipe</span>
@@ -791,7 +785,7 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
 
               {/* Custom Piping Message */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   4. Custom Piping Message on Cake (Complimentary)
                 </label>
                 <input
@@ -800,9 +794,9 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                   value={cakeMessage}
                   onChange={(e) => setCakeMessage(e.target.value)}
                   placeholder="e.g., Happy Birthday Priya ❤️"
-                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500 bg-white"
+                  className="w-full px-3.5 py-2 rounded border border-slate-300 text-xs focus:outline-none focus:border-blue-600 bg-white"
                 />
-                <span className="text-[10px] text-stone-400 mt-1 block">Handwritten with chocolate ganache plaque + complimentary candles & knife</span>
+                <span className="text-[10px] text-slate-400 mt-1 block">Handwritten with chocolate ganache plaque + complimentary candles & knife</span>
               </div>
 
             </div>
@@ -813,32 +807,33 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
               const calculatedPrice = weightOption.size === "0.5 kg" ? activeCake.priceHalfKg : weightOption.size === "1.0 kg" ? activeCake.priceOneKg : Math.round(activeCake.priceOneKg * 1.45);
 
               return (
-                <div className="lg:col-span-5 bg-gradient-to-b from-sky-50/60 to-blue-50/30 p-6 rounded-2xl border border-sky-100 flex flex-col justify-between space-y-6">
+                <div className="lg:col-span-5 bg-slate-50 p-5 rounded border border-slate-300 flex flex-col justify-between space-y-5">
                   <div>
-                    <div className="relative aspect-[16/10] rounded-xl overflow-hidden mb-4 border border-sky-100">
+                    <div className="relative aspect-[16/10] rounded overflow-hidden mb-3.5 border border-slate-300 bg-slate-100">
                       <img
                         src={activeCake.image}
                         alt={activeCake.name}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-stone-900/80 backdrop-blur-sm text-[10px] text-amber-300 font-mono font-bold">
-                        № {activeCake.number} of 30
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/85 text-[10px] text-white font-mono font-bold">
+                        № {activeCake.number.toString().padStart(2, "0")} of 30
                       </span>
                     </div>
 
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-sky-800 block mb-1">
-                      {activeCake.category}
-                    </span>
-                    <h3 className="font-display text-xl font-bold text-stone-900">
+                    <div className="flex items-center justify-between text-[10px] uppercase font-bold text-slate-500 mb-1">
+                      <span>{activeCake.category}</span>
+                      <span className="text-emerald-700 font-mono">● Fresh</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-slate-900">
                       {activeCake.name}
                     </h3>
-                    <p className="text-xs text-stone-600 mt-1">
+                    <p className="text-xs text-slate-600 mt-1">
                       {weightOption.size} • {isEggless ? "100% Pure Veg (Eggless)" : "Regular Recipe"}
                     </p>
 
                     {/* Message preview plaque */}
                     {cakeMessage && (
-                      <div className="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-center">
+                      <div className="mt-3.5 p-2.5 rounded bg-amber-50 border border-amber-200 text-center">
                         <span className="text-[9px] uppercase font-bold text-amber-800 tracking-wider block font-mono">
                           Chocolate Plaque Inscription:
                         </span>
@@ -848,9 +843,9 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                       </div>
                     )}
 
-                    <div className="mt-6 pt-4 border-t border-sky-100 flex items-baseline justify-between">
-                      <span className="text-xs text-stone-500 font-medium">Bespoke Price</span>
-                      <span className="text-2xl font-bold font-mono text-stone-900">
+                    <div className="mt-5 pt-3.5 border-t border-slate-200 flex items-baseline justify-between">
+                      <span className="text-xs text-slate-500 font-medium uppercase">Bespoke Price</span>
+                      <span className="text-xl font-bold font-mono text-slate-900">
                         ₹{calculatedPrice.toLocaleString()}
                       </span>
                     </div>
@@ -859,20 +854,20 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
                   <button
                     onClick={handleAddCustomCake}
                     disabled={customAdded}
-                    className={`w-full py-3.5 px-6 rounded-xl font-semibold text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 shadow-md active:scale-95 ${
+                    className={`w-full py-2.5 px-4 rounded text-xs flex items-center justify-center gap-2 ${
                       customAdded
-                        ? "bg-emerald-700 text-white"
-                        : "bg-sky-700 hover:bg-sky-600 text-white shadow-sky-700/25"
+                        ? "bg-emerald-600 text-white font-bold"
+                        : "glossy-btn-blue"
                     }`}
                   >
                     {customAdded ? (
                       <>
-                        <Check size={16} />
+                        <Check size={15} />
                         <span>Custom Cake Added to Bag!</span>
                       </>
                     ) : (
                       <>
-                        <ShoppingBag size={16} />
+                        <ShoppingBag size={15} />
                         <span>Add Bespoke {customFlavor.split(" ")[0]} to Cart</span>
                       </>
                     )}
@@ -885,235 +880,229 @@ export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageP
         </div>
       </section>
 
-      {/* Complete 30-Flavour Indian Bakery Catalog Grid */}
-      <section className="box-panel">
+      {/* Complete 30-Flavour Indian Bakery Catalog Grid — Styled identically to Bouquet Catalog */}
+      <section className="box-panel mb-6 font-sans">
+        {/* Box Header: Gradient Title Bar */}
         <div className="box-header-gradient flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
-            <Cake size={15} className="text-amber-300" />
-            <span className="uppercase tracking-wider">Complete 30-Flavour Indian Bakery Catalog</span>
+            <Cake size={15} className="text-sky-300" />
+            <span className="uppercase tracking-wider">
+              Curated Indian Bakery Cake Catalog (30 Flavours)
+            </span>
           </div>
-          <span className="text-[11px] text-sky-200">
-            Freshly Baked in Guwahati • 100% Eggless Option
-          </span>
+
+          <div className="relative w-full sm:w-56">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search 30 cake flavours..."
+              className="w-full pl-8 pr-7 py-1 text-xs rounded bg-blue-950 text-white placeholder-slate-400 border border-blue-800 focus:outline-none focus:border-sky-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="p-4 sm:p-5 bg-white">
-          {/* Header & Controls */}
-          <div className="space-y-4 mb-6 pb-4 border-b border-slate-200">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg sm:text-xl font-display font-bold text-slate-900">
-                  Explore All 30 Indian Bakery Cake Flavours
-                </h2>
-                <span className="text-[11px] text-slate-500">
-                  Mithai Fusion · Chocolates & Truffles · Classic Bakery Bestsellers · Fruit & Floral
-                </span>
-              </div>
-
-              {/* Quick Live Search Bar */}
-              <div className="relative w-full md:w-64">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 30 flavours..."
-                  className="w-full pl-8 pr-8 py-1.5 text-xs rounded border border-slate-300 bg-white focus:outline-none focus:border-blue-500 shadow-xs"
-                />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Sub-toolbar: Category Tabs */}
+        <div className="bg-slate-100 border-b border-slate-300 p-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1">
             {categories.map((cat) => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setActiveCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all ${
+                className={`px-2.5 py-1 text-xs rounded font-medium transition-all ${
                   activeCategory === cat
-                    ? "bg-sky-700 text-white shadow-xs"
-                    : "bg-white text-stone-600 border border-sky-100 hover:border-sky-300"
+                    ? "bg-blue-700 text-white font-bold shadow-xs"
+                    : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-200"
                 }`}
               >
                 {cat}
               </button>
             ))}
           </div>
+
+          <span className="text-[11px] font-mono text-slate-600 ml-auto">
+            Showing <strong>{filteredCakes.length}</strong> items
+          </span>
         </div>
 
-        {/* Cake Cards Grid */}
-        {filteredCakes.length === 0 ? (
-          <div className="py-20 text-center space-y-3 bg-white rounded-3xl border border-sky-100 p-8 shadow-sm">
-            <p className="text-stone-400 font-display italic text-lg">No cake flavours matching "{searchQuery}"</p>
-            <p className="text-stone-500 text-xs">Try searching for Rasmalai, Black Forest, Butterscotch, or Truffle.</p>
-            <button
-              onClick={() => { setSearchQuery(""); setActiveCategory("All (30 Flavours)"); }}
-              className="text-xs font-semibold text-sky-700 underline"
-            >
-              Reset Search & Filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredCakes.map((cake, idx) => {
-              const isFav = isInWishlist(cake.id);
-              const currentSize = selectedSizes[cake.id] || "one";
-              const currentPrice = getCakePrice(cake, currentSize);
-              const isAdded = quickAddedId === `${cake.id}-${currentSize}`;
+        {/* Box Body: Cake Cards Grid */}
+        <div className="p-4 sm:p-5 bg-white">
+          {filteredCakes.length === 0 ? (
+            <div className="py-16 text-center space-y-2 bg-slate-50 border border-slate-200 rounded p-6">
+              <p className="text-slate-500 font-semibold text-sm">No cake flavours match your filter</p>
+              <p className="text-slate-400 text-xs">Try searching for Rasmalai, Black Forest, Butterscotch, or resetting filters.</p>
+              <button
+                type="button"
+                onClick={() => { setSearchQuery(""); setActiveCategory("All (30 Flavours)"); }}
+                className="mt-3 px-4 py-1.5 rounded glossy-btn-blue text-xs"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredCakes.map((cake) => {
+                const isFav = isInWishlist(cake.id);
+                const currentSize = selectedSizes[cake.id] || "one";
+                const currentPrice = getCakePrice(cake, currentSize);
+                const isAdded = quickAddedId === `${cake.id}-${currentSize}`;
+                const displayNum = cake.number.toString().padStart(2, "0");
 
-              return (
-                <motion.div
-                  key={cake.id}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: (idx % 6) * 0.04 }}
-                  className="bg-white/95 backdrop-blur-xs rounded-2xl p-5 border border-sky-100 shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col justify-between group hover:border-sky-300"
-                >
-                  <div>
-                    {/* Photo Container */}
-                    <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 mb-4 border border-stone-100">
-                      <img
-                        src={cake.image}
-                        alt={cake.name}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        loading="lazy"
-                      />
+                return (
+                  <div
+                    key={cake.id}
+                    className="bg-white border border-slate-300 rounded p-3 flex flex-col justify-between hover:border-blue-500 hover:shadow-md transition-all group"
+                  >
+                    <div>
+                      {/* Image Container with Bouquet Catalog Framing */}
+                      <div className="relative aspect-[4/3] rounded overflow-hidden bg-slate-100 border border-slate-200 mb-3">
+                        <img
+                          src={cake.image}
+                          alt={cake.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          loading="lazy"
+                        />
 
-                      {/* Number & Tag badge */}
-                      <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-full bg-stone-900/85 backdrop-blur-md text-[10px] font-mono font-bold text-amber-300 shadow-sm">
-                          № {cake.number.toString().padStart(2, "0")}
+                        {/* Number Tag */}
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-slate-900/85 text-white text-[10px] font-mono font-bold">
+                          № {displayNum}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-md text-[10px] font-bold text-stone-900 shadow-sm border border-stone-200/50">
-                          {cake.tag}
-                        </span>
-                      </div>
 
-                      {/* Pure Veg Badge */}
-                      <div className="absolute bottom-3 left-3">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/95 text-white text-[9px] font-bold tracking-wider uppercase shadow-xs">
-                          <CheckCircle2 size={10} />
-                          <span>100% Veg Option</span>
-                        </span>
-                      </div>
+                        {/* Wishlist Button */}
+                        <button
+                          type="button"
+                          onClick={() => toggleWishlist({
+                            id: cake.id,
+                            name: cake.name,
+                            price: cake.priceOneKg,
+                            image: cake.image,
+                            category: cake.category
+                          })}
+                          className="absolute top-2 right-2 w-7 h-7 rounded bg-white/95 border border-slate-300 flex items-center justify-center shadow-xs hover:scale-110 transition-transform"
+                          title="Wishlist"
+                          aria-label="Save to Wishlist"
+                        >
+                          <Heart
+                            size={13}
+                            className={isFav ? "fill-rose-500 text-rose-500" : "text-slate-400"}
+                          />
+                        </button>
 
-                      {/* Wishlist toggle */}
-                      <button
-                        onClick={() => toggleWishlist({
-                          id: cake.id,
-                          name: cake.name,
-                          price: cake.priceOneKg,
-                          image: cake.image,
-                          category: cake.category
-                        })}
-                        className="absolute top-3 right-3 p-2 rounded-full bg-white/90 backdrop-blur-md text-stone-700 hover:text-rose-500 transition-colors shadow-sm"
-                        aria-label="Save to Wishlist"
-                      >
-                        <Heart size={16} fill={isFav ? "#f43f5e" : "none"} className={isFav ? "text-rose-500" : ""} />
-                      </button>
-                    </div>
-
-                    {/* Cake Title & Specs */}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-[11px] text-sky-800 font-semibold font-mono">
-                        <span>{cake.category}</span>
-                        <span>Daily Fresh Bake</span>
-                      </div>
-
-                      <h3 className="font-display font-semibold text-lg text-stone-900 leading-tight group-hover:text-sky-800 transition-colors">
-                        {cake.name}
-                      </h3>
-
-                      <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
-                        {cake.description}
-                      </p>
-
-                      {/* Flavor notes */}
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {cake.flavors.map((flv) => (
-                          <span key={flv} className="text-[10px] bg-sky-50 text-sky-800 px-2 py-0.5 rounded-md font-medium">
-                            {flv}
+                        {/* 100% Veg Badge */}
+                        <div className="absolute bottom-2 left-2">
+                          <span className="px-2 py-0.5 rounded bg-emerald-700/90 text-white text-[10px] font-bold flex items-center gap-1 shadow-xs">
+                            <CheckCircle2 size={10} />
+                            <span>100% Veg Option</span>
                           </span>
-                        ))}
+                        </div>
+                      </div>
+
+                      {/* Metadata */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] uppercase font-bold text-slate-500">
+                          <span className="truncate">{cake.category}</span>
+                          <span className="text-emerald-700 font-mono">● Fresh</span>
+                        </div>
+
+                        <h3 className="font-bold text-xs sm:text-sm text-slate-900 group-hover:text-blue-800 transition-colors line-clamp-1">
+                          {cake.name}
+                        </h3>
+
+                        <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                          {cake.description}
+                        </p>
+
+                        {/* Flavor Notes */}
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {cake.flavors.map((flv) => (
+                            <span
+                              key={flv}
+                              className="text-[10px] bg-slate-100 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-medium"
+                            >
+                              {flv}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Size Switcher, Price & Action Button */}
+                    <div className="pt-3 mt-3 border-t border-slate-100 space-y-2.5">
+                      <div className="grid grid-cols-2 gap-1 bg-slate-100 border border-slate-200 p-1 rounded text-[11px] font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSizes(prev => ({ ...prev, [cake.id]: "half" }))}
+                          className={`py-1 rounded transition-all ${
+                            currentSize === "half"
+                              ? "bg-blue-700 text-white font-bold shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          0.5 kg • ₹{cake.priceHalfKg}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedSizes(prev => ({ ...prev, [cake.id]: "one" }))}
+                          className={`py-1 rounded transition-all ${
+                            currentSize === "one"
+                              ? "bg-blue-700 text-white font-bold shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          1.0 kg • ₹{cake.priceOneKg}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] uppercase font-semibold text-slate-400 block -mb-0.5">
+                            Price ({currentSize === "half" ? "0.5 kg" : "1.0 kg"})
+                          </span>
+                          <strong className="text-base sm:text-lg font-bold text-slate-900 font-mono">
+                            ₹{currentPrice.toLocaleString()}
+                          </strong>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleAddCatalogCake(cake)}
+                          disabled={isAdded}
+                          className={`px-3 py-1.5 rounded text-xs flex items-center gap-1.5 ${
+                            isAdded
+                              ? "bg-emerald-600 text-white font-bold"
+                              : "glossy-btn-blue"
+                          }`}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check size={13} />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingBag size={13} />
+                              <span>Add to Cart</span>
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
                   </div>
-
-                  {/* Size Switcher & Price Controls */}
-                  <div className="pt-4 mt-4 border-t border-stone-100 space-y-3">
-                    
-                    {/* Size Selector Tabs */}
-                    <div className="grid grid-cols-2 gap-1.5 bg-stone-100/70 p-1 rounded-xl text-[11px] font-medium">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSizes(prev => ({ ...prev, [cake.id]: "half" }))}
-                        className={`py-1 rounded-lg transition-all ${
-                          currentSize === "half"
-                            ? "bg-white text-stone-900 font-bold shadow-xs"
-                            : "text-stone-500 hover:text-stone-900"
-                        }`}
-                      >
-                        0.5 kg • ₹{cake.priceHalfKg}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSizes(prev => ({ ...prev, [cake.id]: "one" }))}
-                        className={`py-1 rounded-lg transition-all ${
-                          currentSize === "one"
-                            ? "bg-white text-stone-900 font-bold shadow-xs"
-                            : "text-stone-500 hover:text-stone-900"
-                        }`}
-                      >
-                        1.0 kg • ₹{cake.priceOneKg}
-                      </button>
-                    </div>
-
-                    {/* Bottom Price & Add to Cart */}
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] text-stone-400 block font-mono">Total Price</span>
-                        <span className="text-xl font-bold font-mono text-stone-900 tabular-nums">
-                          ₹{currentPrice.toLocaleString()}
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() => handleAddCatalogCake(cake)}
-                        disabled={isAdded}
-                        className={`py-2 px-4 rounded-xl text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 min-h-[38px] shadow-xs active:scale-95 ${
-                          isAdded
-                            ? "bg-emerald-700 text-white cursor-default"
-                            : "bg-sky-700 hover:bg-sky-600 text-white"
-                        }`}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Check size={14} />
-                            <span>Added</span>
-                          </>
-                        ) : (
-                          <>
-                            <ShoppingBag size={14} />
-                            <span>Add to Cart</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
