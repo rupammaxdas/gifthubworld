@@ -1,0 +1,6 @@
+{
+  "name": "Flower Bouquet Debnath",
+  "description": "Artisanal floral arrangements and bespoke bouquets for every occasion, handcrafted with passion by Rupam Max Das at Gift Hub World Flower Boutique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
