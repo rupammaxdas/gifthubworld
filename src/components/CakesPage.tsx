@@ -449,9 +449,10 @@ export const INDIAN_BAKERY_FLAVOURS: IndianBakeryCake[] = [
 
 interface CakesPageProps {
   onBackToHome: () => void;
+  externalSearchQuery?: string;
 }
 
-export function CakesPage({ onBackToHome }: CakesPageProps) {
+export function CakesPage({ onBackToHome, externalSearchQuery = "" }: CakesPageProps) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { currentTheme } = useTheme();
@@ -484,6 +485,8 @@ export function CakesPage({ onBackToHome }: CakesPageProps) {
     "100% Eggless Specials"
   ];
 
+  const effectiveSearch = (searchQuery.trim() || externalSearchQuery.trim()).toLowerCase();
+
   const filteredCakes = useMemo(() => {
     return INDIAN_BAKERY_FLAVOURS.filter((cake) => {
       const matchesCategory = 
@@ -492,14 +495,14 @@ export function CakesPage({ onBackToHome }: CakesPageProps) {
         cake.category === activeCategory;
 
       const matchesSearch = 
-        !searchQuery.trim() || 
-        cake.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        cake.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        cake.flavors.some(f => f.toLowerCase().includes(searchQuery.toLowerCase()));
+        !effectiveSearch || 
+        cake.name.toLowerCase().includes(effectiveSearch) ||
+        cake.description.toLowerCase().includes(effectiveSearch) ||
+        cake.flavors.some(f => f.toLowerCase().includes(effectiveSearch));
 
       return matchesCategory && matchesSearch;
     });
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, effectiveSearch]);
 
   const getCakePrice = (cake: IndianBakeryCake, size: "half" | "one") => {
     return size === "half" ? cake.priceHalfKg : cake.priceOneKg;

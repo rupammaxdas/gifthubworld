@@ -4,7 +4,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { 
   collection, 
@@ -60,7 +60,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     const q = query(wishlistRef, orderBy('addedAt', 'desc'));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const items = snapshot.docs.map(doc => doc.data() as WishlistItem);
+      const items = snapshot.docs.map(docSnap => docSnap.data() as WishlistItem);
       setWishlist(items);
       setIsLoading(false);
     }, (error) => {
@@ -76,7 +76,9 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const toggleWishlist = useCallback(async (product: any) => {
-    const productId = product.id.toString();
+    const rawId = product?.id ?? product?.productId;
+    if (rawId === undefined || rawId === null) return;
+    const productId = rawId.toString();
     const exists = wishlist.some(item => item.productId === productId);
 
     let updatedList: WishlistItem[];

@@ -6,9 +6,42 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Heart, Trash2, ShoppingBag } from "lucide-react";
 import { useWishlist } from "../lib/WishlistContext";
+import { useCart } from "../lib/CartContext";
 
 export function WishlistDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { wishlist, toggleWishlist } = useWishlist();
+  const { addToCart } = useCart();
+
+  const parsePrice = (raw: string | number): number => {
+    if (typeof raw === "number") return raw;
+    return parseInt(raw.toString().replace(/,/g, ""), 10) || 1299;
+  };
+
+  const handleAddItemToBag = async (item: { productId: string; name: string; price: string; image: string }) => {
+    await addToCart({
+      productId: item.productId,
+      name: item.name,
+      price: parsePrice(item.price),
+      quantity: 1,
+      image: item.image,
+      type: "curated",
+    });
+    onClose();
+  };
+
+  const handleAddAllToBag = async () => {
+    for (const item of wishlist) {
+      await addToCart({
+        productId: item.productId,
+        name: item.name,
+        price: parsePrice(item.price),
+        quantity: 1,
+        image: item.image,
+        type: "curated",
+      });
+    }
+    onClose();
+  };
 
   return (
     <AnimatePresence>
@@ -36,7 +69,7 @@ export function WishlistDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: 
                 <Heart className="text-stone-900 fill-stone-900" size={20} />
                 <h2 className="text-xl font-display font-semibold">Your Wishlist</h2>
               </div>
-              <button onClick={onClose} className="p-2 hover:bg-stone-100 rounded-full transition-colors">
+              <button onClick={onClose} className="p-2 hover:bg-stone-100 rounded-full transition-colors" aria-label="Close wishlist">
                 <X size={20} />
               </button>
             </div>
@@ -51,7 +84,7 @@ export function WishlistDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: 
                   <p className="text-stone-400 text-sm mt-2 max-w-[200px]">Save your favorite bouquets to see them here later.</p>
                   <button 
                     onClick={onClose}
-                    className="mt-8 px-6 py-2 border border-stone-900 text-stone-900 text-xs font-bold rounded-full hover:bg-stone-900 hover:text-white transition-all"
+                    className="mt-8 px-6 py-2 border border-stone-900 text-stone-900 text-xs font-bold rounded-full hover:bg-stone-900 hover:text-white transition-all cursor-pointer"
                   >
                     CONTINUE BROWSING
                   </button>
@@ -69,12 +102,18 @@ export function WishlistDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: 
                           <p className="text-xs text-stone-500 mt-1 uppercase tracking-widest">₹{item.price}</p>
                         </div>
                         <div className="flex items-center gap-3">
-                          <button className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-stone-900 hover:text-stone-600 transition-colors">
+                          <button
+                            type="button"
+                            onClick={() => handleAddItemToBag(item)}
+                            className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-stone-900 hover:text-blue-700 transition-colors cursor-pointer"
+                          >
                             <ShoppingBag size={14} /> Add to Bag
                           </button>
                           <button 
+                            type="button"
                             onClick={() => toggleWishlist({ id: item.productId })}
-                            className="p-1.5 text-stone-300 hover:text-red-500 transition-colors"
+                            className="p-1.5 text-stone-300 hover:text-red-500 transition-colors cursor-pointer"
+                            aria-label={`Remove ${item.name} from wishlist`}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -88,7 +127,11 @@ export function WishlistDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: 
 
             {wishlist.length > 0 && (
               <div className="p-8 bg-stone-50 border-t border-stone-100">
-                <button className="w-full py-4 bg-stone-900 text-white text-xs font-bold uppercase tracking-[0.2em] rounded-full hover:bg-stone-800 transition-all">
+                <button
+                  type="button"
+                  onClick={handleAddAllToBag}
+                  className="w-full py-4 bg-stone-900 text-white text-xs font-bold uppercase tracking-[0.2em] rounded-full hover:bg-stone-800 transition-all cursor-pointer"
+                >
                   Add All to Bag
                 </button>
               </div>

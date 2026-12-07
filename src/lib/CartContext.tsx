@@ -4,7 +4,7 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { 
   collection, 
@@ -94,12 +94,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const q = query(cartRef, orderBy('addedAt', 'desc'));
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const serverItems = snapshot.docs.map(doc => doc.data() as CartItem);
+      const serverItems = snapshot.docs.map(docSnap => docSnap.data() as CartItem);
       
       // If server has items, adopt them; otherwise sync local guest cart if any
       if (serverItems.length > 0) {
         setCart(serverItems);
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverItems));
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(serverItems));
+        } catch {}
       } else if (cart.length > 0) {
         // Upload local guest cart to Firestore
         const batch = writeBatch(db);
@@ -122,7 +124,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Persist locally for guests & fast reloads
   useEffect(() => {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cart));
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(cart));
+    } catch {}
   }, [cart]);
 
   const addToCart = useCallback(async (itemData: Omit<CartItem, 'id' | 'addedAt'>) => {
@@ -133,43 +137,48 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
 
     let updatedCart: CartItem[];
+    let itemToSync: CartItem;
     const now = new Date().toISOString();
 
     if (existingIndex > -1) {
       const existing = cart[existingIndex];
       const newQty = existing.quantity + itemData.quantity;
-      const updatedItem = { ...existing, quantity: newQty };
+      itemToSync = { ...existing, quantity: newQty };
       updatedCart = [...cart];
-      updatedCart[existingIndex] = updatedItem;
-
-      if (userId) {
-        try {
-          await setDoc(doc(db, 'users', userId, 'cart', existing.id), updatedItem);
-        } catch (e) {
-          handleFirestoreError(e, OperationType.WRITE, `users/${userId}/cart/${existing.id}`);
-        }
-      }
+      updatedCart[existingIndex] = itemToSync;
     } else {
       const newId = `item_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const newItem: CartItem = {
+      itemToSync = {
         ...itemData,
         id: newId,
         addedAt: now,
       };
-      updatedCart = [newItem, ...cart];
-
-      if (userId) {
-        try {
-          await setDoc(doc(db, 'users', userId, 'cart', newId), newItem);
-        } catch (e) {
-          handleFirestoreError(e, OperationType.WRITE, `users/${userId}/cart/${newId}`);
-        }
-      }
+      updatedCart = [itemToSync, ...cart];
     }
 
     setCart(updatedCart);
     setIsCartOpen(true);
+
+    if (userId) {
+      try {
+        await setDoc(doc(db, 'users', userId, 'cart', itemToSync.id), itemToSync);
+      } catch (e) {
+        console.warn("Cart remote sync note (using local cache):", e);
+      }
+    }
   }, [cart, userId]);
+
+  const removeFromCart = useCallback(async (id: string) => {
+    setCart(prev => prev.filter(item => item.id !== id));
+
+    if (userId) {
+      try {
+        await deleteDoc(doc(db, 'users', userId, 'cart', id));
+      } catch (e) {
+        console.warn("Cart remove sync note (updated locally):", e);
+      }
+    }
+  }, [userId]);
 
   const updateQuantity = useCallback(async (id: string, delta: number) => {
     const target = cart.find(item => item.id === id);
@@ -189,27 +198,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         await setDoc(doc(db, 'users', userId, 'cart', id), updatedItem);
       } catch (e) {
-        handleFirestoreError(e, OperationType.WRITE, `users/${userId}/cart/${id}`);
+        console.warn("Cart quantity sync note (updated locally):", e);
       }
     }
-  }, [cart, userId]);
-
-  const removeFromCart = useCallback(async (id: string) => {
-    setCart(prev => prev.filter(item => item.id !== id));
-
-    if (userId) {
-      try {
-        await deleteDoc(doc(db, 'users', userId, 'cart', id));
-      } catch (e) {
-        handleFirestoreError(e, OperationType.DELETE, `users/${userId}/cart/${id}`);
-      }
-    }
-  }, [userId]);
+  }, [cart, userId, removeFromCart]);
 
   const clearCart = useCallback(async () => {
     const currentItems = [...cart];
     setCart([]);
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+    } catch {}
 
     if (userId && currentItems.length > 0) {
       try {
@@ -219,7 +218,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
         await batch.commit();
       } catch (e) {
-        handleFirestoreError(e, OperationType.WRITE, `users/${userId}/cart`);
+        console.warn("Cart clear sync note (cleared locally):", e);
       }
     }
   }, [cart, userId]);

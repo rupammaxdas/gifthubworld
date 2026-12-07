@@ -159,7 +159,15 @@ export function Navbar({
           </a>
 
           {/* Center: Search Box */}
-          <div className="w-full md:w-auto md:flex-1 md:max-w-md mx-auto">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (activePage === "bouquets") {
+                document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" });
+              }
+            }}
+            className="w-full md:w-auto md:flex-1 md:max-w-md mx-auto"
+          >
             <div className="flex items-center rounded overflow-hidden shadow-inner border border-blue-950 bg-white">
               <div className="relative flex-1">
                 <input
@@ -171,23 +179,25 @@ export function Navbar({
                 />
                 {searchQuery && (
                   <button 
+                    type="button"
                     onClick={() => setSearchQuery("")}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label="Clear search"
                   >
                     <X size={14} />
                   </button>
                 )}
               </div>
               <button
-                type="button"
-                className="glossy-btn-blue px-4 py-2 text-xs rounded-none border-l border-blue-800 flex items-center gap-1.5"
+                type="submit"
+                className="glossy-btn-blue px-4 py-2 text-xs rounded-none border-l border-blue-800 flex items-center gap-1.5 cursor-pointer"
                 title="Search"
               >
                 <Search size={14} />
                 <span className="hidden sm:inline">Search</span>
               </button>
             </div>
-          </div>
+          </form>
 
           {/* Right: Quick Action Controls */}
           <div className="flex items-center gap-2 sm:gap-3 self-end md:self-auto">

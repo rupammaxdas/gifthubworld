@@ -99,7 +99,7 @@ function MainApp() {
             {/* Right Column: Main Content Area (9 cols) */}
             <div className="lg:col-span-9 space-y-5 min-w-0">
               {activePage === "cakes" ? (
-                <CakesPage onBackToHome={() => setActivePage("bouquets")} />
+                <CakesPage onBackToHome={() => setActivePage("bouquets")} externalSearchQuery={searchQuery} />
               ) : (
                 <>
                   {/* Box 1: Hero Featured Collection */}
