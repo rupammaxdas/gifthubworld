@@ -34,8 +34,11 @@ jobs:
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Install locked dependencies
-        run: npm ci --legacy-peer-deps
+      - name: Refresh missing lockfile metadata without running package scripts
+        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+
+      - name: Install dependencies from the refreshed lockfile
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Build site
         env:
