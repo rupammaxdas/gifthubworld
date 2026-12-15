@@ -26,8 +26,11 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Install locked dependencies
-        run: npm ci --legacy-peer-deps
+      - name: Refresh missing lockfile metadata without running package scripts
+        run: npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+
+      - name: Install dependencies from the refreshed lockfile
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Check for high and critical npm advisories
         run: npm audit --audit-level=high
