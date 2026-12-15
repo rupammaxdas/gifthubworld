@@ -48,28 +48,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState<AuthErrorInfo | null>(null);
 
   // Helper to sync admin rights and bootstrap if needed
-  const checkAdminRights = useCallback(async (uid: string, email: string | null): Promise<boolean> => {
-    if (!email) return false;
-    if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
-      try {
-        const adminDoc = await getDoc(doc(db, "admins", uid));
-        if (!adminDoc.exists()) {
-          await setDoc(doc(db, "admins", uid), {
-            email: email.toLowerCase(),
-            role: "admin",
-            createdAt: new Date().toISOString()
-          });
-        }
-        return true;
-      } catch (err) {
-        console.warn("Admin doc sync note:", err);
-        return true; // Still allow admin based on verified email check
-      }
+  const checkAdminRights = useCallback(async (firebaseUser: FirebaseUser): Promise<boolean> => {
+    // Never grant admin privileges to anonymous, unverified, or local-only users.
+    if (firebaseUser.isAnonymous || !firebaseUser.email || !firebaseUser.emailVerified) {
+      return false;
     }
+
     try {
-      const adminDoc = await getDoc(doc(db, "admins", uid));
-      return adminDoc.exists();
-    } catch {
+      const adminRef = doc(db, "admins", firebaseUser.uid);
+      const adminDoc = await getDoc(adminRef);
+
+      if (adminDoc.exists()) return true;
+
+      // First-time setup is allowed only for the verified owner account.
+      if (firebaseUser.email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        return false;
+      }
+
+      await setDoc(adminRef, {
+        email: firebaseUser.email.toLowerCase(),
+        role: "admin",
+        createdAt: new Date().toISOString()
+      });
+
+      return true;
+    } catch (err) {
+      console.warn("Admin verification failed:", err);
       return false;
     }
   }, []);
@@ -78,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
       if (firebaseUser) {
-        const isAdmin = await checkAdminRights(firebaseUser.uid, firebaseUser.email);
+        const isAdmin = await checkAdminRights(firebaseUser);
         setUser({
           uid: firebaseUser.uid,
           displayName: firebaseUser.displayName || (firebaseUser.email ? firebaseUser.email.split('@')[0] : "Customer"),
@@ -109,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (savedStr) {
             const saved = JSON.parse(savedStr);
             if (saved.name && saved.email) {
-              const isAdmin = saved.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+              const isAdmin = false; // LocalStorage profile data is never an admin credential.
               setUser({
                 uid: saved.uid || `cust_${saved.email.replace(/[^a-zA-Z0-9]/g, '_')}`,
                 displayName: saved.name,
@@ -140,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthError(null);
     try {
       const cred = await login();
-      const isAdmin = await checkAdminRights(cred.user.uid, cred.user.email);
+      const isAdmin = await checkAdminRights(cred.user);
       setUser({
         uid: cred.user.uid,
         displayName: cred.user.displayName,
@@ -180,7 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.warn("Anonymous auth note (using persistent customer profile):", anonErr);
     }
 
-    const isAdmin = cleanEmail.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    const isAdmin = false; // Customer-entered email addresses never grant admin access.
 
     const customerUser: AppUser = {
       uid: assignedUid,
