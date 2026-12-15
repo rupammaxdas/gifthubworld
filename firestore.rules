@@ -1,71 +1,165 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny
+    // Default deny: every collection must have an explicit rule below.
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Shared Helpers
-    function isSignedIn() { return request.auth != null; }
-    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
-    function isAdmin() { return isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
-    function incoming() { return request.resource.data; }
-    function existing() { return resource.data; }
+    function isSignedIn() {
+      return request.auth != null;
+    }
 
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Public, non-sensitive connectivity marker used by the frontend.
     match /test/connection {
       allow read: if true;
     }
 
-    // --- Admin Collection ---
+    // Admin membership can only be bootstrapped for the signed-in owner's
+    // own UID. Admin membership documents cannot be edited or deleted by clients.
     match /admins/{adminId} {
       allow read: if isVerified() && request.auth.uid == adminId;
-      // Bootstrapped admin (first setup)
-      allow write: if isVerified() && request.auth.token.email == "rupammaxdas@gmail.com";
+
+      allow create: if isVerified()
+        && request.auth.uid == adminId
+        && request.auth.token.email == "rupammaxdas@gmail.com"
+        && incoming().keys().hasOnly(['email', 'role', 'createdAt'])
+        && incoming().email == "rupammaxdas@gmail.com"
+        && incoming().role == "admin";
+
+      allow update, delete: if false;
     }
 
-    // --- Product Collection ---
+    // Products are public to read; only a verified admin can change them.
     function isValidProduct(data) {
-      return data.name is string && data.name.size() <= 100 &&
-             data.category is string && data.category.size() <= 50 &&
-             data.price is string && data.price.size() <= 20 &&
-             data.image is string && data.image.size() <= 500;
+      return data.name is string && data.name.size() <= 100
+        && data.category is string && data.category.size() <= 50
+        && data.price is string && data.price.size() <= 20
+        && data.image is string && data.image.size() <= 500;
     }
 
     match /products/{productId} {
-      allow read: if true; // Publicly viewable
+      allow read: if true;
       allow create: if isAdmin() && isValidProduct(incoming()) && isValidId(productId);
-      allow update: if isAdmin() && isValidProduct(incoming()) && 
-                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'price', 'image', 'description', 'updatedAt']);
+      allow update: if isAdmin()
+        && isValidProduct(incoming())
+        && incoming().diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'category', 'price', 'image', 'description', 'updatedAt']);
       allow delete: if isAdmin();
     }
 
-    // --- Wishlist Collection ---
-    function isValidWishlistItem(data) {
-      return data.productId is string && data.productId.size() <= 100 &&
-             data.name is string && data.name.size() <= 100 &&
-             data.price is string && data.price.size() <= 20 &&
-             data.image is string && data.image.size() <= 500 &&
-             data.addedAt is string; // Simplified for brevity, usually check format
+    // Wishlist documents are private to the verified account that owns them.
+    function isValidWishlistItem(data, productId) {
+      return data.keys().hasAll(['productId', 'name', 'price', 'image', 'addedAt'])
+        && data.keys().hasOnly(['productId', 'name', 'price', 'image', 'addedAt'])
+        && data.productId is string && data.productId == productId
+        && data.name is string && data.name.size() <= 100
+        && data.price is string && data.price.size() <= 20
+        && data.image is string && data.image.size() <= 500
+        && data.addedAt is string && data.addedAt.size() <= 40;
     }
 
     match /users/{userId}/wishlist/{productId} {
-      allow read, write: if isVerified() && request.auth.uid == userId;
-      allow create, update: if isValidWishlistItem(incoming()) && isValidId(productId);
+      allow read, delete: if isVerified() && request.auth.uid == userId;
+
+      allow create, update: if isVerified()
+        && request.auth.uid == userId
+        && isValidId(productId)
+        && isValidWishlistItem(incoming(), productId);
     }
 
-    // --- Cart Collection ---
+    // A customer can only access their own cart. Writes are schema-checked.
+    function isValidCartItem(data, itemId) {
+      return data.keys().hasAll(['id', 'name', 'price', 'quantity', 'image', 'type', 'addedAt'])
+        && data.keys().hasOnly([
+          'id', 'productId', 'name', 'price', 'quantity', 'image', 'type', 'details', 'addedAt'
+        ])
+        && data.id is string && data.id == itemId
+        && data.name is string && data.name.size() <= 120
+        && data.price is number && data.price >= 0 && data.price <= 1000000
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 100
+        && data.image is string && data.image.size() <= 300000
+        && data.type in ['curated', 'bespoke']
+        && data.addedAt is string && data.addedAt.size() <= 40
+        && (!data.keys().hasAny(['productId']) ||
+            (data.productId is string && data.productId.size() <= 128))
+        && (!data.keys().hasAny(['details']) ||
+            (data.details is map &&
+             data.details.keys().hasOnly([
+               'wrap', 'ribbon', 'style', 'stems', 'totalStems', 'summary', 'aiPreview'
+             ])));
+    }
+
     match /users/{userId}/cart/{itemId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      allow read, delete: if isSignedIn() && request.auth.uid == userId;
+
+      allow create, update: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidId(itemId)
+        && isValidCartItem(incoming(), itemId);
     }
 
-    // --- Orders Collection ---
+    // Customer-created orders are immutable to customers and start in "placed".
+    // Payment must still be verified by a trusted payment/backend integration.
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userEmail', 'items', 'totalAmount', 'subtotal',
+          'discount', 'deliveryFee', 'recipientName', 'recipientPhone',
+          'senderName', 'deliveryAddress', 'deliveryDate', 'deliverySlot',
+          'occasion', 'cardMessage', 'paymentMethod', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'userEmail', 'items', 'totalAmount', 'subtotal',
+          'discount', 'deliveryFee', 'recipientName', 'recipientPhone',
+          'senderName', 'deliveryAddress', 'deliveryDate', 'deliverySlot',
+          'occasion', 'cardMessage', 'paymentMethod', 'status', 'createdAt'
+        ])
+        && orderId.matches('^GHW-[0-9]{6}$')
+        && data.id == orderId
+        && data.userId is string && data.userId == request.auth.uid
+        && data.userEmail is string && data.userEmail.size() <= 254
+        && data.items is string && data.items.size() <= 600000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5000000
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 5000000
+        && data.discount is number && data.discount >= 0 && data.discount <= 5000000
+        && data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000000
+        && data.recipientName is string && data.recipientName.size() > 0 && data.recipientName.size() <= 120
+        && data.recipientPhone is string && data.recipientPhone.size() > 0 && data.recipientPhone.size() <= 30
+        && data.senderName is string && data.senderName.size() <= 120
+        && data.deliveryAddress is string && data.deliveryAddress.size() > 0 && data.deliveryAddress.size() <= 500
+        && data.deliveryDate is string && data.deliveryDate.size() == 10
+        && data.deliverySlot in ['morning', 'afternoon', 'evening']
+        && data.occasion is string && data.occasion.size() <= 80
+        && data.cardMessage is string && data.cardMessage.size() <= 500
+        && data.paymentMethod in ['upi', 'card', 'netbanking', 'cod']
+        && data.status == 'placed'
+        && data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
     match /orders/{orderId} {
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
-      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow create: if isSignedIn() && isValidOrder(incoming(), orderId);
+      allow read: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
     }
   }
 }
