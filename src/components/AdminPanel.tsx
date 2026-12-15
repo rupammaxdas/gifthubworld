@@ -23,7 +23,9 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
   const [orders, setOrders] = useState<any[]>([]);
 
   useEffect(() => {
-    if (appUser?.isAdmin) {
+    const currentUser = auth.currentUser;
+    if (appUser?.isAdmin && currentUser?.emailVerified && !currentUser.isAnonymous) {
+      setUser(currentUser);
       setIsAdmin(true);
       setLoading(false);
       return;
