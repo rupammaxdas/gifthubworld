@@ -13,7 +13,51 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: "10mb" }));
+// Reduce framework fingerprinting and apply baseline browser security headers.
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
+
+// This endpoint accepts text configuration only; large bodies are not required.
+app.use(express.json({ limit: "64kb" }));
+
+// In-memory per-IP limiter for the image-generation endpoint. This protects
+// a single Express instance from accidental loops and basic quota abuse.
+const previewRateLimits = new Map<string, { count: number; resetAt: number }>();
+const previewRateLimit = (
+  req: import("express").Request,
+  res: import("express").Response,
+  next: import("express").NextFunction
+) => {
+  const now = Date.now();
+  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+  const current = previewRateLimits.get(clientIp);
+
+  if (!current || now >= current.resetAt) {
+    previewRateLimits.set(clientIp, { count: 1, resetAt: now + 60_000 });
+  } else if (current.count >= 8) {
+    res.setHeader("Retry-After", Math.ceil((current.resetAt - now) / 1000).toString());
+    return res.status(429).json({
+      success: false,
+      error: "Too many preview requests. Please try again in a minute.",
+    });
+  } else {
+    current.count += 1;
+  }
+
+  if (previewRateLimits.size > 5000) {
+    for (const [ip, entry] of previewRateLimits) {
+      if (entry.resetAt <= now) previewRateLimits.delete(ip);
+    }
+  }
+
+  next();
+};
 
 // Initialize Gemini Client
 const geminiApiKey = process.env.GEMINI_API_KEY || "";
@@ -42,14 +86,41 @@ const FALLBACK_STUDIO_IMAGES: Record<string, string> = {
 /**
  * Endpoint to generate a photorealistic preview of a custom flower arrangement
  */
-app.post("/api/generate-bouquet-preview", async (req, res) => {
+app.post("/api/generate-bouquet-preview", previewRateLimit, async (req, res) => {
   try {
-    const { stemsSummary, flowersList, wrap, ribbon, style, totalStems } = req.body;
+    const body = req.body;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ success: false, error: "Invalid preview request." });
+    }
 
-    const wrapName = wrap?.name || "Rustic Kraft Paper";
-    const ribbonName = ribbon?.name || "Champagne Satin";
-    const styleName = style || "Classic Dome";
-    const flowerDetails = stemsSummary || "Artisanal hand-tied seasonal flowers";
+    const safeText = (value: unknown, fallback: string, maxLength: number): string => {
+      if (typeof value !== "string") return fallback;
+      return value.trim().replace(/[\\u0000-\\u001f\\u007f]/g, " ").slice(0, maxLength) || fallback;
+    };
+
+    const wrapValue = body.wrap && typeof body.wrap === "object" ? body.wrap.name : body.wrap;
+    const ribbonValue = body.ribbon && typeof body.ribbon === "object" ? body.ribbon.name : body.ribbon;
+    const wrapName = safeText(wrapValue, "Rustic Kraft Paper", 80);
+    const ribbonName = safeText(ribbonValue, "Champagne Satin", 80);
+    const styleName = safeText(body.style, "Classic Dome", 80);
+    const stemsSummary = safeText(body.stemsSummary, "Artisanal hand-tied seasonal flowers", 1200);
+
+    const flowersList = Array.isArray(body.flowersList)
+      ? body.flowersList.slice(0, 25).map((entry: unknown) => {
+          const flower = entry && typeof entry === "object" ? entry as Record<string, unknown> : {};
+          const count = typeof flower.count === "number" && Number.isFinite(flower.count)
+            ? Math.max(0, Math.min(100, Math.floor(flower.count)))
+            : 0;
+          return { name: safeText(flower.name, "", 50), count };
+        }).filter((flower: { name: string; count: number }) => flower.name.length > 0 && flower.count > 0)
+      : [];
+
+    const rawTotalStems = body.totalStems;
+    const totalStems = typeof rawTotalStems === "number" && Number.isFinite(rawTotalStems)
+      ? Math.max(1, Math.min(100, Math.floor(rawTotalStems)))
+      : "multiple";
+
+    const flowerDetails = stemsSummary;
 
     // Detailed prompt crafted for botanical realism
     const prompt = `A breathtaking photorealistic professional florist studio photograph of a bespoke luxury hand-tied flower bouquet.
