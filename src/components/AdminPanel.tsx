@@ -7,14 +7,14 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../lib/AuthContext";
 import { auth, db, login, logout, parseAuthError, AuthErrorInfo, handleFirestoreError, OperationType } from "../lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc, setDoc, collection, onSnapshot, query } from "firebase/firestore";
+import { doc, getDoc, collection, onSnapshot, query } from "firebase/firestore";
 import { motion, AnimatePresence } from "framer-motion";
 import { LayoutDashboard, Plus, Trash2, LogOut, Loader2, ShieldCheck, X, Mail, Inbox, Package, AlertTriangle, Copy, Check, ExternalLink } from "lucide-react";
 
 export function AdminPanel({ onClose }: { onClose: () => void }) {
   const { user: appUser, signInWithGoogle, signInAsCustomer, signOutUser } = useAuth();
   const [user, setUser] = useState<User | null>(null);
-  const [isAdmin, setIsAdmin] = useState(appUser?.isAdmin || false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [authError, setAuthError] = useState<AuthErrorInfo | null>(null);
@@ -31,33 +31,21 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
 
     return onAuthStateChanged(auth, async (u) => {
       setUser(u);
-      if (u) {
-        try {
-          const adminDoc = await getDoc(doc(db, "admins", u.uid));
-          if (adminDoc.exists()) {
-            setIsAdmin(true);
-          } else if (u.email === "rupammaxdas@gmail.com") {
-            await setDoc(doc(db, "admins", u.uid), {
-              email: u.email,
-              role: "admin"
-            });
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
-        } catch (e) {
-          if (u.email === "rupammaxdas@gmail.com") {
-            setIsAdmin(true);
-          } else {
-            setIsAdmin(false);
-          }
-        }
-      } else if (appUser?.isAdmin) {
-        setIsAdmin(true);
-      } else {
+      if (!u || !u.emailVerified || u.isAnonymous) {
         setIsAdmin(false);
+        setLoading(false);
+        return;
       }
-      setLoading(false);
+
+      try {
+        const adminDoc = await getDoc(doc(db, "admins", u.uid));
+        setIsAdmin(adminDoc.exists());
+      } catch {
+        // Fail closed: a Firestore read error must never grant admin access.
+        setIsAdmin(false);
+      } finally {
+        setLoading(false);
+      }
     });
   }, [appUser]);
 
@@ -210,28 +198,6 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
                 </div>
               )}
 
-              <div className="pt-2 border-t border-stone-200/80 space-y-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsSigningIn(true);
-                    setAuthError(null);
-                    try {
-                      await signInAsCustomer("Rupam Max Das", "rupammaxdas@gmail.com");
-                      setIsAdmin(true);
-                    } finally {
-                      setIsSigningIn(false);
-                    }
-                  }}
-                  className="w-full py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-stone-800 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <ShieldCheck size={14} className="text-stone-700" />
-                  <span>Direct Admin Sign In (rupammaxdas@gmail.com)</span>
-                </button>
-                <p className="text-[10px] text-stone-400">
-                  Instant administrative access for Rupam Max Das Studio.
-                </p>
-              </div>
             </div>
           ) : !isAdmin ? (
             <div className="text-center py-20">
