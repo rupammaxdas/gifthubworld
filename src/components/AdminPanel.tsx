@@ -51,41 +51,30 @@ export function AdminPanel({ onClose }: { onClose: () => void }) {
     });
   }, [appUser]);
 
-  // Fetch orders from Firestore and local backup
+  // Load privileged order data only after the Firebase admin document has
+  // been verified. Do not merge customer-controlled localStorage into the admin inbox.
   useEffect(() => {
-    const getLocalOrders = () => {
-      try {
-        const saved = localStorage.getItem("gifthubworld_orders_history") || localStorage.getItem("debnath_orders_history");
-        return saved ? JSON.parse(saved) : [];
-      } catch {
-        return [];
-      }
-    };
-
-    const localList = getLocalOrders();
-
-    try {
-      const q = query(collection(db, "orders"));
-      const unsubscribe = onSnapshot(q, (snapshot) => {
-        const remoteList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        const map = new Map();
-        [...remoteList, ...localList].forEach(ord => {
-          if (!map.has(ord.id)) map.set(ord.id, ord);
-        });
-        const combined = Array.from(map.values()).sort(
-          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-        );
-        setOrders(combined);
-      }, (err) => {
-        console.warn("Admin orders Firestore listener notice:", err);
-        setOrders(localList);
-      });
-
-      return unsubscribe;
-    } catch {
-      setOrders(localList);
+    if (loading || !isAdmin || !user || user.isAnonymous || !user.emailVerified) {
+      setOrders([]);
+      return;
     }
-  }, []);
+
+    const q = query(collection(db, "orders"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const remoteList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      const combined = remoteList.sort(
+        (a: any, b: any) =>
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+      setOrders(combined);
+    }, (err) => {
+      console.warn("Admin orders listener failed; privileged order data was not loaded:", err);
+      setOrders([]);
+    });
+
+    return unsubscribe;
+  }, [loading, isAdmin, user]);
+
 
   if (loading) {
     return (
