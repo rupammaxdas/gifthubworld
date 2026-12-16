@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   npm-audit:
@@ -34,3 +35,16 @@ jobs:
 
       - name: Check for high and critical npm advisories
         run: npm audit --audit-level=high
+
+      - name: Generate dependency vulnerability report
+        if: always()
+        run: npm audit --json > npm-audit-report.json || true
+
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit-report.json
+          if-no-files-found: ignore
+          retention-days: 7
