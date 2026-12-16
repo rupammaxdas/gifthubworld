@@ -87,6 +87,14 @@ export function OrdersModal({ isOpen, onClose, highlightOrderId, onOpenAuth }: O
       return;
     }
 
+    // A short order code is not an authentication factor. Never return a
+    // remote order by code unless the caller has an authenticated Firebase user.
+    const signedInUser = auth.currentUser;
+    if (!signedInUser || signedInUser.isAnonymous) {
+      setSearchError("Sign in with your verified account to retrieve an online order. Your saved receipt remains available on this device.");
+      return;
+    }
+
     setIsSearching(true);
     try {
       const docSnap = await getDoc(doc(db, "orders", code));
