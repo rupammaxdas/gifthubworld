@@ -6,7 +6,7 @@
 Website: https://rupammaxdas.github.io/gifthubworld/  
 Repository: https://github.com/rupammaxdas/gifthubworld
 
-Gift Hub World is a static website built with HTML, CSS, and JavaScript and hosted using GitHub Pages.
+Gift Hub World is a React/Vite application with Firebase Authentication and Cloud Firestore. The repository also contains a Node.js/Express server for server-side AI preview generation. The public GitHub Pages build does not provide a private server runtime; server-only endpoints and secrets must be hosted on a trusted backend.
 
 ## Supported Versions
 
@@ -46,11 +46,18 @@ This policy covers security issues in the Gift Hub World website and its reposit
 - HTML, CSS, and JavaScript source code.
 - Client-side handling of user input and links.
 - Third-party scripts, libraries, and dependencies used by the website.
-- GitHub Pages deployment configuration maintained in this repository.
+- Firebase Authentication and Cloud Firestore security rules.
+- The Node.js/Express API and its server-side environment configuration.
+- GitHub Actions workflows and repository configuration.
 
 ## Security Best Practices
 
-- Never commit passwords, API keys, access tokens, or other secrets.
+- Never commit passwords, API keys, access tokens, service-account files, private keys, or production environment files.
+- Treat any credential found in a public commit or build artifact as compromised. Revoke or rotate it immediately; deleting it from the latest commit does not remove it from Git history.
+- Provision administrator records through a trusted Firebase Admin SDK or Firebase Console process, never from a browser client.
+- Keep Firestore rules default-deny and test access for anonymous, authenticated customer, and admin roles.
+- Do not expose customer orders from local browser storage as trusted administrator data.
+- Use repository rulesets to protect the default branch and require review and passing security checks.
 - Keep third-party dependencies and scripts up to date.
 - Validate and safely handle any user-provided input.
 - Use HTTPS for website links and external resources.
