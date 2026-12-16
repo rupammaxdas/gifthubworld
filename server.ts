@@ -20,11 +20,14 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("Cache-Control", "no-store");
   next();
 });
 
 // This endpoint accepts text configuration only; large bodies are not required.
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "64kb", strict: true }));
+app.disable("etag");
 
 // In-memory per-IP limiter for the image-generation endpoint. This protects
 // a single Express instance from accidental loops and basic quota abuse.
@@ -59,14 +62,15 @@ const previewRateLimit = (
   next();
 };
 
-// Initialize Gemini Client
+// Initialize Gemini Client. The credential must be supplied through the hosting
+// provider's encrypted environment/secrets store. Never commit a real API key.
 const geminiApiKey = process.env.GEMINI_API_KEY || "";
 const ai = geminiApiKey
   ? new GoogleGenAI({
       apiKey: geminiApiKey,
       httpOptions: {
         headers: {
-          "User-Agent": "aistudio-build",
+          "User-Agent": "gifthubworld-server",
         },
       },
     })
