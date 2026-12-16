@@ -91,6 +91,19 @@ const FALLBACK_STUDIO_IMAGES: Record<string, string> = {
  * Endpoint to generate a photorealistic preview of a custom flower arrangement
  */
 app.post("/api/generate-bouquet-preview", previewRateLimit, async (req, res) => {
+  // This backend is intended for the configured website origin only.
+  // Set APP_URL to the exact production origin (scheme + hostname, no path).
+  const configuredOrigin = process.env.APP_URL;
+  const requestOrigin = req.get("origin");
+  if (configuredOrigin && requestOrigin) {
+    try {
+      if (new URL(requestOrigin).origin !== new URL(configuredOrigin).origin) {
+        return res.status(403).json({ success: false, error: "Request origin is not allowed." });
+      }
+    } catch {
+      return res.status(403).json({ success: false, error: "Invalid request origin." });
+    }
+  }
   try {
     const body = req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
