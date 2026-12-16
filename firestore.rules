@@ -34,19 +34,11 @@ service cloud.firestore {
       allow read: if true;
     }
 
-    // Admin membership can only be bootstrapped for the signed-in owner's
-    // own UID. Admin membership documents cannot be edited or deleted by clients.
+    // Admin membership is provisioned only by a trusted administrator using
+    // Firebase Console/Admin SDK. No browser client may create or modify roles.
     match /admins/{adminId} {
       allow read: if isVerified() && request.auth.uid == adminId;
-
-      allow create: if isVerified()
-        && request.auth.uid == adminId
-        && request.auth.token.email == "rupammaxdas@gmail.com"
-        && incoming().keys().hasOnly(['email', 'role', 'createdAt'])
-        && incoming().email == "rupammaxdas@gmail.com"
-        && incoming().role == "admin";
-
-      allow update, delete: if false;
+      allow create, update, delete: if false;
     }
 
     // Products are public to read; only a verified admin can change them.
