@@ -7,6 +7,12 @@ coverage/
 .env*
 !.env.example
 
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.local
+
 # Credentials and local deployment state
 .firebase/
 firebase-debug.log
